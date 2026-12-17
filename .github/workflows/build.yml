@@ -2,8 +2,8 @@
 on:
   workflow_dispatch:
     inputs:
-      verify_only:
-        description: 仅验证构建（跳过发布和上传）
+      save_draft:
+        description: 保存安装包到 GitHub 草稿（不公开发布）
         type: boolean
         default: true
 
@@ -123,19 +123,12 @@ jobs:
           $iss | Out-File -FilePath "aseprite.iss" -Encoding utf8
           & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" aseprite.iss
 
-      - name: Create GitHub Release
+      - name: Save installer as a draft release
+        if: success() && inputs.save_draft
         uses: softprops/action-gh-release@v2
-        if: success() && !inputs.verify_only
         with:
-          tag_name: ${{ env.ASE_VER }}
-          name: Aseprite ${{ env.ASE_VER }}
-          files: installer/*.exe
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Upload Artifact
-        if: success() && !inputs.verify_only
-        uses: actions/upload-artifact@v4
-        with:
-          name: Aseprite-Installer
-          path: installer/*.exe
+          draft: true
+          tag_name: windows-${{ env.ASE_VER }}-${{ github.run_id }}-${{ github.run_attempt }}
+          name: Aseprite ${{ env.ASE_VER }} (Windows x64) - build ${{ github.run_number }}
+          files: installer/aseprite-setup.exe
+          fail_on_unmatched_files: true
